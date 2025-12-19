@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Access | Abia Intl. Airport</title>
+  
+  <!-- Libraries -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body { margin: 0; background-color: #020617; font-family: 'Courier New', monospace; overflow: hidden; }
+    
+    /* Animation for the scan line */
+    @keyframes scan {
+      0% { top: 0%; opacity: 0; }
+      50% { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+    .scan-line {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+      animation: scan 3s linear infinite;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useEffect, useRef, useState } = React;
+
+    // --- 1. The 3D Background Component ---
+    const CyberGrid = () => {
+      const mountRef = useRef(null);
+
+      useEffect(() => {
+        const scene = new THREE.Scene();
+        // Fog gives depth
+        scene.fog = new THREE.FogExp2(0x020617, 0.05);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (mountRef.current) mountRef.current.appendChild(renderer.domElement);
+
+        // Floor Grid
+        const gridHelper = new THREE.GridHelper(100, 100, 0x1e293b, 0x0f172a);
+        scene.add(gridHelper);
+
+        // Floating Orb
+        const geometry = new THREE.IcosahedronGeometry(1, 1);
+        const material = new THREE.MeshBasicMaterial({ color: 0x22c55e, wireframe: true });
+        const orb = new THREE.Mesh(geometry, material);
+        scene.add(orb);
+
+        // Camera positioning
+        camera.position.set(0, 3, 8);
+        camera.lookAt(0, 0, 0);
+
+        let animationFrameId;
+
+        const animate = () => {
+          animationFrameId = requestAnimationFrame(animate);
+          
+          // Rotate Orb
+          orb.rotation.y += 0.005;
+          orb.rotation.x += 0.002;
+          
+          // Move Grid to simulate forward movement
+          gridHelper.position.z = (Date.now() * 0.002) % 1; 
+
+          // Pulse effect
+          const scale = 1 + Math.sin(Date.now() * 0.002) * 0.1;
+          orb.scale.set(scale, scale, scale);
+
+          renderer.render(scene, camera);
+        };
+
+        animate();
+
+        // Handle Resize
+        const handleResize = () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        };
+        window.addEventListener('resize', handleResize);
+
+        return () => {
+          window.removeEventListener('resize', handleResize);
+          cancelAnimationFrame(animationFrameId);
+          if (mountRef.current && renderer.domElement) {
+             mountRef.current.removeChild(renderer.domElement);
+          }
+          renderer.dispose();
+        };
+      }, []);
+
+      return <div ref={mountRef} className="absolute inset-0 z-0" />;
+    };
+
+    // --- 2. The Login Form Component ---
+    const LoginForm = () => {
+      const [isLoading, setIsLoading] = useState(false);
+      const [formData, setFormData] = useState({ id: '', password: '' });
+
+      const handleLogin = (e) => {
+        e.preventDefault();
+        setIsLoading(true);
+        // Simulate network request
+        setTimeout(() => {
+          alert(`Access Granted for Officer: ${formData.id}`);
+          setIsLoading(false);
+        }, 1500);
+      };
+
+      return (
+        <div className="relative z-10 w-full max-w-md p-8 bg-slate-900/60 backdrop-blur-xl border border-slate-700 rounded-lg shadow-[0_0_50px_rgba(34,197,94,0.1)]">
+          
+          {/* Decorative Scan Line */}
+          <div className="absolute inset-0 overflow-hidden rounded-lg pointer-events-none">
+            <div className="scan-line"></div>
+          </div>
+
+          <div className="text-center mb-8 relative">
+            <div className="inline-block p-3 rounded-full bg-green-900/30 border border-green-500/50 mb-4">
+              <i data-lucide="shield-check" className="w-8 h-8 text-green-400"></i>
+            </div>
+            <h2 className="text-2xl font-bold text-white tracking-widest uppercase">System Access</h2>
+            <p className="text-slate-400 text-xs mt-2 tracking-wide">SECURE TERMINAL // V.2.0.4</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-6">
+            
+            {/* ID Input */}
+            <div className="group">
+              <label className="block text-green-500 text-xs font-bold uppercase mb-2 tracking-wider">Officer ID</label>
+              <div className="relative">
+                <input 
+                  type="text" 
+                  required
+                  className="w-full bg-slate-950/50 border border-slate-700 text-white px-4 py-3 rounded focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all placeholder-slate-600"
+                  placeholder="AIA-8842-X"
+                  onChange={(e) => setFormData({...formData, id: e.target.value})}
+                />
+              </div>
+            </div>
+
+            {/* Password Input */}
+            <div className="group">
+              <label className="block text-green-500 text-xs font-bold uppercase mb-2 tracking-wider">Passcode</label>
+              <div className="relative">
+                <input 
+                  type="password" 
+                  required
+                  className="w-full bg-slate-950/50 border border-slate-700 text-white px-4 py-3 rounded focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all placeholder-slate-600"
+                  placeholder="••••••••••••"
+                  onChange={(e) => setFormData({...formData, password: e.target.value})}
+                />
+              </div>
+            </div>
+
+            {/* Submit Button */}
+            <button 
+              type="submit" 
+              disabled={isLoading}
+              className={`w-full py-3 px-4 bg-green-600 hover:bg-green-500 text-white font-bold uppercase tracking-widest rounded transition-all shadow-[0_0_15px_rgba(34,197,94,0.4)] flex justify-center items-center gap-2 ${isLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
+            >
+              {isLoading ? 'Authenticating...' : 'Initialize Session'}
+            </button>
+
+            <div className="text-center mt-4">
+              <a href="#" className="text-slate-500 hover:text-green-400 text-xs transition-colors">Emergency Reset Protocol?</a>
+            </div>
+          </form>
+        </div>
+      );
+    };
+
+    // --- 3. Main App ---
+    const App = () => {
+      // Initialize icons after render
+      useEffect(() => {
+        lucide.createIcons();
+      }, []);
+
+      return (
+        <div className="relative w-full h-screen flex items-center justify-center bg-black">
+          <CyberGrid />
+          <LoginForm />
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>

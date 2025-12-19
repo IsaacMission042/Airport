@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abia International Airport - Registry</title>
+
+    <!-- 1. Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- 2. Import Map (Allows us to use 'import' in the browser without Node.js) -->
+    <script type="importmap">
+        {
+            "imports": {
+                "react": "https://esm.sh/react@18.2.0",
+                "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+                "three": "https://esm.sh/three@0.160.0",
+                "@react-three/fiber": "https://esm.sh/@react-three/fiber@8.15.14?external=react,react-dom,three",
+                "@react-three/drei": "https://esm.sh/@react-three/drei@9.96.1?external=react,react-dom,three,@react-three/fiber",
+                "framer-motion": "https://esm.sh/framer-motion@10.18.0?external=react,react-dom"
+            }
+        }
+    </script>
+
+    <!-- 3. Babel (Compiles JSX in the browser) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background-color: #0f172a; }
+        #root { width: 100%; height: 100%; }
+        /* Custom scrollbar hiding */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- 4. The React Application -->
+    <script type="text/babel" data-type="module">
+        import React, { useState, useRef, useMemo } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import * as THREE from 'three';
+        import { Canvas, useFrame } from '@react-three/fiber';
+        import { OrbitControls, Sphere, MeshDistortMaterial, Stars, Float } from '@react-three/drei';
+        import { motion } from 'framer-motion';
+
+        // --- ICONS (SVG Components since we can't easily import Lucide in single file) ---
+        const PlaneIcon = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 12h20"/><path d="M13 2l9 10-9 10"/><path d="M16 12l-3-10"/><path d="M16 12l-3 10"/></svg>
+        );
+        const UserIcon = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        );
+        const MailIcon = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        );
+        const GlobeIcon = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        );
+        const ArrowRightIcon = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        );
+        const MapPinIcon = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        );
+
+        // --- 3D COMPONENTS ---
+
+        const AnimatedGlobe = () => {
+            const meshRef = useRef();
+
+            useFrame((state) => {
+                if (meshRef.current) {
+                    // Constant rotation
+                    meshRef.current.rotation.y += 0.002;
+                    // Gentle bobbing
+                    meshRef.current.rotation.x = Math.sin(state.clock.getElapsedTime() * 0.2) * 0.1;
+                }
+            });
+
+            return (
+                <Float speed={1.5} rotationIntensity={0.5} floatIntensity={0.5}>
+                    <mesh ref={meshRef} position={[2.5, 0, -2]} scale={2.4}>
+                        <sphereGeometry args={[1, 64, 64]} />
+                        <MeshDistortMaterial
+                            color="#3b82f6"
+                            attach="material"
+                            distort={0.4}
+                            speed={2}
+                            roughness={0.2}
+                            metalness={0.8}
+                        />
+                    </mesh>
+                </Float>
+            );
+        };
+
+        const BackgroundParticles = () => {
+            return (
+                <Stars 
+                    radius={100} 
+                    depth={50} 
+                    count={3000} 
+                    factor={4} 
+                    saturation={0} 
+                    fade 
+                    speed={1} 
+                />
+            );
+        };
+
+        // --- UI COMPONENTS ---
+
+        const InputField = ({ icon: Icon, type, placeholder, label }) => (
+            <div className="mb-4">
+                <label className="block text-blue-200 text-sm font-semibold mb-2 ml-1">
+                    {label}
+                </label>
+                <div className="relative group">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Icon className="h-5 w-5 text-blue-300 group-focus-within:text-white transition-colors" />
+                    </div>
+                    <input
+                        type={type}
+                        className="w-full pl-10 pr-4 py-3 bg-white/10 border border-white/20 rounded-xl 
+                                text-white placeholder-blue-300/50 focus:outline-none focus:ring-2 
+                                focus:ring-blue-400 focus:bg-white/20 backdrop-blur-sm transition-all duration-300"
+                        placeholder={placeholder}
+                    />
+                </div>
+            </div>
+        );
+
+        const RegistrationForm = () => {
+            const [isHovered, setIsHovered] = useState(false);
+
+            return (
+                <motion.div 
+                    initial={{ opacity: 0, x: -50 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                    className="w-full max-w-md p-4 md:p-8 relative z-10"
+                >
+                    {/* Glassmorphism Card */}
+                    <div className="bg-slate-900/60 backdrop-blur-xl border border-white/10 shadow-2xl rounded-3xl p-6 md:p-8 relative overflow-hidden">
+                        
+                        {/* Decorative gradient blob inside card */}
+                        <div className="absolute -top-10 -right-10 w-32 h-32 bg-blue-500 rounded-full blur-3xl opacity-20 pointer-events-none"></div>
+
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="bg-gradient-to-br from-blue-600 to-blue-800 p-2 rounded-lg shadow-lg shadow-blue-500/30">
+                                <PlaneIcon className="text-white w-6 h-6 transform -rotate-45" />
+                            </div>
+                            <div>
+                                <h1 className="text-xl md:text-2xl font-bold text-white tracking-wide">Abia Airport</h1>
+                                <p className="text-blue-300 text-[10px] uppercase tracking-wider font-semibold">International Hub</p>
+                            </div>
+                        </div>
+
+                        <h2 className="text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-white to-blue-200 mb-2">
+                            Flight Registry
+                        </h2>
+                        <p className="text-slate-400 mb-6 text-sm">
+                            Join the premium travel experience. Register for your Abia Gold Pass.
+                        </p>
+
+                        <form onSubmit={(e) => { e.preventDefault(); alert('Welcome to Abia Airport!'); }}>
+                            <InputField icon={UserIcon} type="text" label="Full Name" placeholder="Chinedu Okeke" />
+                            <InputField icon={MailIcon} type="email" label="Email Address" placeholder="hello@abiaairport.com" />
+                            <InputField icon={GlobeIcon} type="text" label="Passport Number" placeholder="A00000000" />
+
+                            <button
+                                onMouseEnter={() => setIsHovered(true)}
+                                onMouseLeave={() => setIsHovered(false)}
+                                className="w-full mt-4 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 
+                                        text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-900/50 
+                                        flex items-center justify-center gap-2 transform transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
+                            >
+                                <span><a href="index.html">Complete Registration</a></span>
+                                <ArrowRightIcon className={`w-5 h-5 transition-transform duration-300 ${isHovered ? 'translate-x-1' : ''}`} />
+                            </button>
+                        </form>
+
+                        <div className="mt-6 text-center border-t border-white/5 pt-4">
+                            <p className="text-slate-500 text-xs">
+                                &copy; 2025 Abia International Airport Authority. <br/> Umuahia, Abia State.
+                            </p>
+                        </div>
+                    </div>
+                </motion.div>
+            );
+        };
+
+        // --- MAIN APP ---
+
+        function App() {
+            return (
+                <div className="relative w-full h-screen bg-slate-900 overflow-hidden font-sans">
+                    
+                    {/* 3D Scene Layer */}
+                    <div className="absolute inset-0 z-0">
+                        <Canvas camera={{ position: [0, 0, 5], fov: 45 }}>
+                            <ambientLight intensity={0.5} />
+                            <pointLight position={[10, 10, 10]} intensity={1} color="#3b82f6" />
+                            <pointLight position={[-10, -10, -10]} intensity={0.5} color="#ec4899" />
+                            
+                            <AnimatedGlobe />
+                            <BackgroundParticles />
+                            
+                            <OrbitControls enableZoom={false} enablePan={false} autoRotate={true} autoRotateSpeed={0.5} />
+                        </Canvas>
+                    </div>
+
+                    {/* Content Layer */}
+                    <div className="absolute inset-0 z-10 flex items-center justify-center md:justify-start md:pl-20 px-4">
+                        <RegistrationForm />
+                    </div>
+
+                    {/* Decorative Overlay Text (Right side - visible on desktop) */}
+                    <div className="hidden lg:block absolute right-16 bottom-16 z-10 text-right pointer-events-none select-none">
+                        <h3 className="text-[120px] font-black text-white/5 uppercase leading-[0.8]">Abia</h3>
+                        <h3 className="text-[120px] font-black text-white/5 uppercase leading-[0.8]">Wings</h3>
+                        <div className="flex items-center justify-end gap-2 text-blue-400/50 mt-8">
+                            <MapPinIcon className="w-5 h-5" />
+                            <span className="text-sm tracking-[0.2em] font-mono uppercase">Lat 5.532° N / Long 7.486° E</span>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

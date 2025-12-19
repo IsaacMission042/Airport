@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Book Flight - Abia International Airport</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+      body { margin: 0; background-color: #0c4a6e; font-family: "Inter", sans-serif; color: white; overflow-x: hidden; }
+      /* Gradient Background */
+      .sky-bg { background: linear-gradient(to bottom, #0284c7, #e0f2fe); height: 100vh; position: fixed; width: 100%; z-index: -2; }
+      .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.8); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); color: #0f172a; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useEffect, useRef, useState } = React;
+
+      // Three.js: Clouds
+      const CloudLayer = () => {
+        const mountRef = useRef(null);
+        useEffect(() => {
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+          const renderer = new THREE.WebGLRenderer({ alpha: true });
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          mountRef.current.appendChild(renderer.domElement);
+
+          // Simple Particles
+          const geometry = new THREE.BufferGeometry();
+          const count = 500;
+          const pos = new Float32Array(count*3);
+          for(let i=0; i<count*3; i++) pos[i] = (Math.random()-0.5)*30;
+          geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          const material = new THREE.PointsMaterial({ size: 0.2, color: 0xffffff, transparent: true, opacity: 0.6 });
+          const clouds = new THREE.Points(geometry, material);
+          scene.add(clouds);
+          camera.position.z = 10;
+
+          const animate = () => {
+            requestAnimationFrame(animate);
+            clouds.rotation.y -= 0.001;
+            clouds.position.z += 0.01;
+            if(clouds.position.z > 5) clouds.position.z = 0;
+            renderer.render(scene, camera);
+          };
+          animate();
+          return () => { if(mountRef.current) mountRef.current.innerHTML = ''; };
+        }, []);
+        return <div ref={mountRef} className="fixed inset-0 z-0 pointer-events-none" />;
+      };
+
+      const App = () => {
+        const [tripType, setTripType] = useState('round');
+
+        return (
+          <div className="min-h-screen relative flex flex-col">
+            <div className="sky-bg"></div>
+            <CloudLayer />
+            
+            {/* Nav */}
+            <nav className="fixed w-full z-50 bg-white/10 backdrop-blur-md border-b border-white/20">
+               <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+                  <div className="flex items-center gap-2 font-black text-2xl tracking-tight text-white drop-shadow-md">
+                     <i className="ph-fill ph-airplane-tilt"></i> ABIA<span className="text-yellow-300">FLIGHT</span>
+                  </div>
+                  <div className="hidden md:flex gap-6 text-sm font-bold text-white shadow-sm">
+                     <a href="index.html" className="hover:text-yellow-300">Home</a>
+                     <a href="#" className="hover:text-yellow-300">Manage Booking</a>
+                  </div>
+               </div>
+            </nav>
+
+            <main className="relative z-10 pt-32 px-6 flex-1 flex items-center justify-center">
+               <div className="w-full max-w-4xl">
+                  
+                  <h1 className="text-4xl md:text-6xl font-black text-center mb-8 drop-shadow-lg">Where to next?</h1>
+                  
+                  <div className="glass-card rounded-3xl p-6 md:p-8">
+                     {/* Trip Type Toggle */}
+                     <div className="flex gap-4 mb-6 border-b border-slate-200 pb-4">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                           <input type="radio" name="trip" checked={tripType === 'round'} onChange={()=>setTripType('round')} className="accent-blue-600 w-4 h-4"/>
+                           <span className="font-bold text-sm">Round Trip</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                           <input type="radio" name="trip" checked={tripType === 'one'} onChange={()=>setTripType('one')} className="accent-blue-600 w-4 h-4"/>
+                           <span className="font-bold text-sm">One Way</span>
+                        </label>
+                     </div>
+
+                     {/* Inputs Grid */}
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div className="bg-slate-100 p-3 rounded-xl border border-slate-200 hover:border-blue-400 transition cursor-text group">
+                           <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">From</label>
+                           <div className="flex items-center gap-2">
+                              <i className="ph-bold ph-airplane-takeoff text-slate-400 group-hover:text-blue-500"></i>
+                              <input type="text" defaultValue="Abia (ABB)" className="bg-transparent font-bold text-lg w-full outline-none text-slate-900" />
+                           </div>
+                        </div>
+
+                        <div className="bg-slate-100 p-3 rounded-xl border border-slate-200 hover:border-blue-400 transition cursor-text group">
+                           <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">To</label>
+                           <div className="flex items-center gap-2">
+                              <i className="ph-bold ph-airplane-landing text-slate-400 group-hover:text-blue-500"></i>
+                              <input type="text" placeholder="City or Airport" className="bg-transparent font-bold text-lg w-full outline-none text-slate-900 placeholder-slate-400" />
+                           </div>
+                        </div>
+
+                        <div className="bg-slate-100 p-3 rounded-xl border border-slate-200 hover:border-blue-400 transition cursor-pointer group">
+                           <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Departure</label>
+                           <div className="flex items-center gap-2">
+                              <i className="ph-bold ph-calendar-blank text-slate-400 group-hover:text-blue-500"></i>
+                              <span className="font-bold text-lg text-slate-900">Select Date</span>
+                           </div>
+                        </div>
+
+                        <div className="bg-slate-100 p-3 rounded-xl border border-slate-200 hover:border-blue-400 transition cursor-pointer group">
+                           <label className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Travelers</label>
+                           <div className="flex items-center gap-2">
+                              <i className="ph-bold ph-users text-slate-400 group-hover:text-blue-500"></i>
+                              <span className="font-bold text-lg text-slate-900">1 Adult, Economy</span>
+                           </div>
+                        </div>
+                     </div>
+
+                     <button className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xl rounded-xl shadow-lg shadow-blue-600/30 transition transform hover:-translate-y-1">
+                        Search Flights
+                     </button>
+                  </div>
+
+               </div>
+            </main>
+          </div>
+        );
+      };
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>

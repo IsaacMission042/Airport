@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Partners & Alliances - Abia International Airport</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+      body {
+        margin: 0;
+        background-color: #0f172a; /* Slate 900 */
+        font-family: "Inter", sans-serif;
+        color: white;
+        overflow-x: hidden;
+      }
+      
+      .glass-panel {
+        background: rgba(30, 41, 59, 0.4);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .glass-card-hover {
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      }
+      .glass-card-hover:hover {
+        background: rgba(30, 41, 59, 0.8);
+        border-color: rgba(56, 189, 248, 0.5); /* Sky Blue */
+        transform: translateY(-8px);
+        box-shadow: 0 20px 40px -5px rgba(56, 189, 248, 0.15);
+      }
+
+      /* Logo grayscale to color animation */
+      .partner-logo {
+        filter: grayscale(100%) opacity(0.7);
+        transition: all 0.5s ease;
+      }
+      .glass-card-hover:hover .partner-logo {
+        filter: grayscale(0%) opacity(1);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useRef } = React;
+
+      // --- DATA: PARTNERS ---
+      const PARTNERS = [
+        {
+          id: 1,
+          name: "Ethiopian Cargo",
+          type: "Strategic Airline",
+          route: "Addis Ababa (ADD) - Abia (ABB)",
+          desc: "Our primary link to East Africa and Asia. Daily wide-body freighter service connecting Aba manufacturers to Chinese markets.",
+          logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Ethiopian_Airlines_Logo.svg/2560px-Ethiopian_Airlines_Logo.svg.png",
+          color: "text-green-500"
+        },
+        {
+          id: 2,
+          name: "Lufthansa Cargo",
+          type: "European Gateway",
+          route: "Frankfurt (FRA) - Lagos - Abia",
+          desc: "Connecting the Enyimba Economic City directly to the heart of Europe. High-priority handling for leather and garments.",
+          logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Lufthansa_Logo_2018.svg/2560px-Lufthansa_Logo_2018.svg.png",
+          color: "text-yellow-500"
+        },
+        {
+          id: 3,
+          name: "DHL Aviation",
+          type: "Express Logistics",
+          route: "Global Hub Connect",
+          desc: "On-site sorting facility at the airport ensures 24-hour delivery of samples and light parcels to USA and UK.",
+          logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/DHL_Logo.svg/2560px-DHL_Logo.svg.png",
+          color: "text-red-500"
+        },
+        {
+          id: 4,
+          name: "Air Peace Cargo",
+          type: "Domestic Anchor",
+          route: "Nationwide Coverage",
+          desc: "The backbone of Nigerian distribution. Multiple daily flights to Lagos, Kano, and Abuja for rapid domestic commerce.",
+          logo: "https://upload.wikimedia.org/wikipedia/commons/7/73/Air_Peace_Logo.jpg",
+          color: "text-blue-500"
+        },
+        {
+          id: 5,
+          name: "Maersk Logistics",
+          type: "Sea-Air Integration",
+          route: "Onne Seaport Link",
+          desc: "Multimodal partners handling heavy machinery via Onne Port, transported by rail/road to the Airport Free Trade Zone.",
+          logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Maersk_Group_Logo.svg/2560px-Maersk_Group_Logo.svg.png",
+          color: "text-cyan-500"
+        },
+        {
+          id: 6,
+          name: "Allied Air",
+          type: "Regional Freighter",
+          route: "West Coast Service",
+          desc: "Dedicated freighter service covering the West African coast: Accra, Freetown, Monrovia, and Dakar.",
+          logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Allied_Air_Logo.jpg/640px-Allied_Air_Logo.jpg", 
+          color: "text-purple-500"
+        }
+      ];
+
+      // --- 3D COMPONENT: VORTEX ENGINE ---
+      const VortexVisual = () => {
+        const mountRef = useRef(null);
+
+        useEffect(() => {
+          const scene = new THREE.Scene();
+          scene.fog = new THREE.FogExp2(0x0f172a, 0.002);
+
+          const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+          const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+          
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          mountRef.current.appendChild(renderer.domElement);
+
+          // Create Particles representing flights/connections
+          const geometry = new THREE.BufferGeometry();
+          const count = 2000;
+          const positions = new Float32Array(count * 3);
+          const colors = new Float32Array(count * 3);
+
+          for(let i = 0; i < count; i++) {
+            const i3 = i * 3;
+            // Spiral distribution
+            const radius = Math.random() * 10 + 2;
+            const spin = Math.random() * Math.PI * 2;
+            const branch = i % 3; // 3 arms of the spiral
+            
+            const x = Math.cos(spin + branch) * radius;
+            const y = (Math.random() - 0.5) * 2; // Flat disc
+            const z = Math.sin(spin + branch) * radius;
+
+            positions[i3] = x;
+            positions[i3+1] = y;
+            positions[i3+2] = z;
+
+            // Colors: Cyan to Blue
+            colors[i3] = 0.2; // R
+            colors[i3+1] = 0.5 + Math.random() * 0.5; // G
+            colors[i3+2] = 1; // B
+          }
+
+          geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+          geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+          const material = new THREE.PointsMaterial({
+            size: 0.05,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+          });
+
+          const vortex = new THREE.Points(geometry, material);
+          scene.add(vortex);
+
+          // Central Globe Hint
+          const globeGeo = new THREE.IcosahedronGeometry(1.5, 1);
+          const globeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.1 });
+          const globe = new THREE.Mesh(globeGeo, globeMat);
+          scene.add(globe);
+
+          camera.position.set(0, 10, 15);
+          camera.lookAt(0, 0, 0);
+
+          let time = 0;
+          const animate = () => {
+            requestAnimationFrame(animate);
+            time += 0.001;
+            
+            // Spin effect
+            vortex.rotation.y = time * 0.5;
+            globe.rotation.y = -time;
+            
+            // Gentle wave on y-axis
+            vortex.rotation.z = Math.sin(time) * 0.1;
+
+            renderer.render(scene, camera);
+          };
+          animate();
+
+          const handleResize = () => {
+             camera.aspect = window.innerWidth / window.innerHeight;
+             camera.updateProjectionMatrix();
+             renderer.setSize(window.innerWidth, window.innerHeight);
+          };
+          window.addEventListener('resize', handleResize);
+
+          return () => {
+            window.removeEventListener('resize', handleResize);
+            if (mountRef.current) mountRef.current.removeChild(renderer.domElement);
+          };
+        }, []);
+
+        return <div ref={mountRef} className="fixed inset-0 z-0 pointer-events-none" />;
+      };
+
+      // --- MAIN APP ---
+      const App = () => {
+        return (
+          <div className="min-h-screen relative flex flex-col">
+            <VortexVisual />
+
+            {/* NAVBAR */}
+            <nav className="fixed w-full z-50 border-b border-white/10 bg-slate-900/80 backdrop-blur-md">
+              <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-blue-600 rounded flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
+                    <i className="ph-fill ph-handshake text-2xl"></i>
+                  </div>
+                  <div>
+                    <h1 className="text-xl font-bold tracking-wider">ABIA<span className="text-blue-500">PARTNERS</span></h1>
+                    <p className="text-[10px] text-slate-400 uppercase tracking-[0.2em]">Global Alliance Network</p>
+                  </div>
+                </div>
+                <div className="flex gap-6 text-sm font-medium">
+                    <a href="cargo.html" className="text-slate-400 hover:text-white transition">Cargo Hub</a>
+                    <a href="#" className="text-white">Airlines</a>
+                    <a href="#" className="text-slate-400 hover:text-white transition">Ground Handlers</a>
+                </div>
+                <button className="hidden md:flex items-center gap-2 px-5 py-2 border border-blue-500 text-blue-400 font-bold text-xs uppercase rounded hover:bg-blue-500 hover:text-white transition">
+                  Partner Login <i className="ph-bold ph-arrow-right"></i>
+                </button>
+              </div>
+            </nav>
+
+            {/* HEADER */}
+            <header className="relative z-10 pt-40 pb-16 px-6 text-center max-w-4xl mx-auto">
+              <h1 className="text-5xl md:text-7xl font-black mb-6 tracking-tight">
+                POWERING THE <br/>
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-300 to-blue-500">
+                  SUPPLY CHAIN
+                </span>
+              </h1>
+              <p className="text-lg text-slate-300 leading-relaxed">
+                The Abia International Airport is not just a runway; it is a coalition of the world's leading aviation and logistics brands, united to open Eastern Nigeria to the globe.
+              </p>
+            </header>
+
+            {/* PARTNERS GRID */}
+            <main className="relative z-10 px-6 pb-20 max-w-7xl mx-auto w-full">
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {PARTNERS.map((partner) => (
+                  <div key={partner.id} className="glass-panel rounded-2xl p-8 glass-card-hover group relative overflow-hidden">
+                    
+                    {/* Top Row: Type & Icon */}
+                    <div className="flex justify-between items-start mb-8">
+                      <span className={`text-[10px] font-bold uppercase tracking-widest border border-white/10 px-2 py-1 rounded-full ${partner.color} bg-white/5`}>
+                        {partner.type}
+                      </span>
+                      <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 group-hover:text-white transition">
+                        <i className="ph-bold ph-airplane-tilt"></i>
+                      </div>
+                    </div>
+
+                    {/* Content */}
+                    <h3 className="text-2xl font-bold mb-2 group-hover:text-blue-400 transition">{partner.name}</h3>
+                    <div className="flex items-center gap-2 text-sm text-slate-400 mb-4 font-mono">
+                      <i className="ph-fill ph-map-pin text-slate-500"></i>
+                      {partner.route}
+                    </div>
+                    <p className="text-sm text-slate-300 leading-relaxed mb-8">
+                      {partner.desc}
+                    </p>
+
+                    {/* Simulated Logo (Text fallback for demo) */}
+                    <div className="absolute bottom-6 right-6 opacity-10 group-hover:opacity-20 transition transform group-hover:scale-110">
+                      <i className="ph-fill ph-planet text-8xl"></i>
+                    </div>
+
+                    <button className="w-full py-3 border border-slate-700 rounded-lg text-sm font-bold text-slate-400 hover:text-white hover:border-blue-500 hover:bg-blue-500/10 transition">
+                      View Schedule
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {/* STATS STRIP */}
+              <div className="mt-20 glass-panel rounded-2xl p-8 grid grid-cols-2 md:grid-cols-4 gap-8 text-center border-t border-blue-500/30">
+                <div>
+                   <div className="text-4xl font-black text-white mb-1">14+</div>
+                   <div className="text-xs text-blue-400 uppercase tracking-widest">Cargo Airlines</div>
+                </div>
+                <div>
+                   <div className="text-4xl font-black text-white mb-1">45</div>
+                   <div className="text-xs text-blue-400 uppercase tracking-widest">Global Destinations</div>
+                </div>
+                <div>
+                   <div className="text-4xl font-black text-white mb-1">24/7</div>
+                   <div className="text-xs text-blue-400 uppercase tracking-widest">Ground Handling</div>
+                </div>
+                <div>
+                   <div className="text-4xl font-black text-white mb-1">ISO</div>
+                   <div className="text-xs text-blue-400 uppercase tracking-widest">Certified Safety</div>
+                </div>
+              </div>
+
+              {/* JOIN FORM SECTION */}
+              <div className="mt-20 flex flex-col md:flex-row gap-12 items-center">
+                <div className="flex-1">
+                  <h2 className="text-3xl font-bold mb-4">Become a Strategic Partner</h2>
+                  <p className="text-slate-400 mb-6">
+                    Join the Enyimba Economic City aviation ecosystem. We offer attractive tax holidays and dedicated office spaces for logistics providers, freight forwarders, and airline operators.
+                  </p>
+                  <ul className="space-y-4">
+                    <li className="flex items-center gap-3 text-sm text-slate-300">
+                      <i className="ph-fill ph-check-circle text-green-500 text-xl"></i> Priority Apron Access
+                    </li>
+                    <li className="flex items-center gap-3 text-sm text-slate-300">
+                      <i className="ph-fill ph-check-circle text-green-500 text-xl"></i> 5-Year Tax Rebate (EPZ Status)
+                    </li>
+                    <li className="flex items-center gap-3 text-sm text-slate-300">
+                      <i className="ph-fill ph-check-circle text-green-500 text-xl"></i> Integrated Customs API
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="flex-1 w-full glass-panel p-8 rounded-2xl border border-blue-500/20">
+                  <form className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold uppercase text-slate-500">Company Name</label>
+                        <input type="text" className="w-full bg-slate-900/50 border border-slate-700 rounded p-3 text-white focus:border-blue-500 outline-none" placeholder="e.g. Acme Logistics" />
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold uppercase text-slate-500">Representative</label>
+                        <input type="text" className="w-full bg-slate-900/50 border border-slate-700 rounded p-3 text-white focus:border-blue-500 outline-none" placeholder="Full Name" />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase text-slate-500">Business Email</label>
+                      <input type="email" className="w-full bg-slate-900/50 border border-slate-700 rounded p-3 text-white focus:border-blue-500 outline-none" placeholder="partner@company.com" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase text-slate-500">Service Type</label>
+                      <select className="w-full bg-slate-900/50 border border-slate-700 rounded p-3 text-white focus:border-blue-500 outline-none">
+                        <option>Freight Forwarding</option>
+                        <option>Airline Operator</option>
+                        <option>Ground Handling</option>
+                        <option>Maintenance (MRO)</option>
+                      </select>
+                    </div>
+                    <button className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-lg transition mt-4 shadow-lg shadow-blue-600/20">
+                      Submit Application
+                    </button>
+                  </form>
+                </div>
+              </div>
+
+            </main>
+
+            <footer className="relative z-10 py-12 text-center text-slate-600 text-xs border-t border-slate-800 bg-slate-950">
+              <p>&copy; 2025 Abia State International Airport. Partner Network.</p>
+            </footer>
+          </div>
+        );
+      };
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>

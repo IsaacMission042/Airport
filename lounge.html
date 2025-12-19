@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VIP Lounge - Abia International Airport</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+      body { margin: 0; background-color: #0f0505; font-family: "Inter", sans-serif; color: #fefce8; overflow-x: hidden; }
+      .glass-panel { background: rgba(30, 10, 5, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255, 215, 0, 0.1); }
+      .gold-text { background: linear-gradient(to right, #facc15, #a16207); -webkit-background-clip: text; color: transparent; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useEffect, useRef } = React;
+
+      // Three.js: Golden Embers
+      const GoldDust = () => {
+        const mountRef = useRef(null);
+        useEffect(() => {
+          const scene = new THREE.Scene();
+          scene.fog = new THREE.FogExp2(0x0f0505, 0.002);
+          const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+          const renderer = new THREE.WebGLRenderer({ alpha: true });
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          mountRef.current.appendChild(renderer.domElement);
+
+          const geometry = new THREE.BufferGeometry();
+          const count = 1000;
+          const pos = new Float32Array(count*3);
+          for(let i=0; i<count*3; i++) pos[i] = (Math.random()-0.5)*20;
+          geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          const material = new THREE.PointsMaterial({ size: 0.05, color: 0xffd700, transparent: true, opacity: 0.8 });
+          const stars = new THREE.Points(geometry, material);
+          scene.add(stars);
+          camera.position.z = 5;
+
+          const animate = () => {
+            requestAnimationFrame(animate);
+            stars.rotation.y += 0.0005;
+            stars.position.y += 0.0005;
+            renderer.render(scene, camera);
+          };
+          animate();
+          return () => { if(mountRef.current) mountRef.current.innerHTML = ''; };
+        }, []);
+        return <div ref={mountRef} className="fixed inset-0 z-0 pointer-events-none" />;
+      };
+
+      const App = () => (
+        <div className="min-h-screen relative flex flex-col">
+          <GoldDust />
+          {/* Nav */}
+          <nav className="fixed w-full z-50 border-b border-yellow-900/30 bg-black/80 backdrop-blur-md">
+            <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+               <div className="flex items-center gap-2 text-yellow-500 font-bold tracking-widest text-xl">
+                 <i className="ph-fill ph-crown"></i> ENYIMBA<span className="text-white">LOUNGE</span>
+               </div>
+               <div className="hidden md:flex gap-6 text-sm text-yellow-100/60">
+                 <a href="index.html" className="hover:text-yellow-400 transition">Home</a>
+                 <a href="#" className="text-yellow-400">Lounge</a>
+                 <a href="#" className="hover:text-yellow-400 transition">Membership</a>
+               </div>
+            </div>
+          </nav>
+
+          <main className="relative z-10 pt-32 px-6 max-w-7xl mx-auto w-full">
+            <div className="text-center mb-16">
+              <span className="text-xs uppercase tracking-[0.3em] text-yellow-500 mb-2 block">The Ochendo Experience</span>
+              <h1 className="text-6xl md:text-8xl font-serif text-white mb-6">Unwind in <span className="gold-text">Luxury</span></h1>
+              <p className="text-yellow-100/50 max-w-2xl mx-auto text-lg">Experience the warmth of Abia hospitality before you fly. Featuring Akwaete-inspired interiors, local delicacies, and high-speed connectivity.</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+               <div className="glass-panel p-8 rounded-2xl text-center hover:bg-yellow-900/10 transition">
+                  <i className="ph-duotone ph-armchair text-4xl text-yellow-500 mb-4"></i>
+                  <h3 className="text-xl font-bold mb-2">Relaxation Zone</h3>
+                  <p className="text-sm text-yellow-100/50">Private pods and shower suites to refresh before your journey.</p>
+               </div>
+               <div className="glass-panel p-8 rounded-2xl text-center hover:bg-yellow-900/10 transition">
+                  <i className="ph-duotone ph-coffee text-4xl text-yellow-500 mb-4"></i>
+                  <h3 className="text-xl font-bold mb-2">Taste of Abia</h3>
+                  <p className="text-sm text-yellow-100/50">Curated buffet featuring local Oha soup, Abacha, and continental classics.</p>
+               </div>
+               <div className="glass-panel p-8 rounded-2xl text-center hover:bg-yellow-900/10 transition">
+                  <i className="ph-duotone ph-briefcase text-4xl text-yellow-500 mb-4"></i>
+                  <h3 className="text-xl font-bold mb-2">Business Hub</h3>
+                  <p className="text-sm text-yellow-100/50">Soundproof meeting rooms and ultra-fast fiber internet.</p>
+               </div>
+            </div>
+
+            <div className="mt-16 flex justify-center">
+               <button className="px-8 py-4 bg-gradient-to-r from-yellow-600 to-yellow-500 text-black font-bold rounded-full hover:scale-105 transition shadow-[0_0_20px_rgba(234,179,8,0.3)]">
+                  Book Lounge Access - ₦15,000
+               </button>
+            </div>
+          </main>
+        </div>
+      );
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>

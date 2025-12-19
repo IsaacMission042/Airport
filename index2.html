@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Destinations | Abia International Airport</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        body { margin: 0; overflow-x: hidden; background-color: #020617; font-family: 'Inter', sans-serif; }
+        
+        /* Glassmorphism Classes */
+        .glass {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        
+        .glass-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.8) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(34, 197, 94, 0.5);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px -10px rgba(34, 197, 94, 0.2);
+        }
+
+        /* Animations */
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .slide-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #22c55e; border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Data: Expanded Destination Details ---
+        const FLIGHT_DATA = [
+            { 
+                id: 1, 
+                city: "Lagos", 
+                code: "LOS", 
+                country: "Nigeria", 
+                region: "Domestic",
+                price: 85000, 
+                img: "https://images.unsplash.com/photo-1563278252-c2e47c2a74c4?auto=format&fit=crop&q=80&w=800",
+                desc: "The economic heartbeat of Nigeria. Experience the vibrant culture of Victoria Island and the bustling markets of Ikeja.",
+                schedule: ["08:00 AM", "12:30 PM", "04:45 PM"],
+                aircraft: "Boeing 737-800",
+                weather: "28°C Cloudy"
+            },
+            { 
+                id: 2, 
+                city: "Abuja", 
+                code: "ABV", 
+                country: "Nigeria", 
+                region: "Domestic",
+                price: 95000, 
+                img: "https://images.unsplash.com/photo-1599831454863-793540702672?auto=format&fit=crop&q=80&w=800",
+                desc: "Visit the Federal Capital Territory. Known for Aso Rock, organized infrastructure, and serene parks.",
+                schedule: ["07:15 AM", "02:00 PM"],
+                aircraft: "Embraer 195",
+                weather: "31°C Sunny"
+            },
+            { 
+                id: 3, 
+                city: "London", 
+                code: "LHR", 
+                country: "UK", 
+                region: "International",
+                price: 1450000, 
+                img: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&q=80&w=800",
+                desc: "Explore the historic streets of London. Direct connection via our partner British Airways.",
+                schedule: ["11:00 PM (Daily)"],
+                aircraft: "Boeing 787 Dreamliner",
+                weather: "12°C Rainy"
+            },
+            { 
+                id: 4, 
+                city: "Dubai", 
+                code: "DXB", 
+                country: "UAE", 
+                region: "International",
+                price: 1100000, 
+                img: "https://images.unsplash.com/photo-1512453979798-5ea904ac66de?auto=format&fit=crop&q=80&w=800",
+                desc: "The city of gold. Experience luxury shopping, ultramodern architecture, and lively nightlife.",
+                schedule: ["03:30 PM (Mon, Wed, Fri)"],
+                aircraft: "Airbus A350",
+                weather: "38°C Clear"
+            },
+            { 
+                id: 5, 
+                city: "Port Harcourt", 
+                code: "PHC", 
+                country: "Nigeria", 
+                region: "Domestic",
+                price: 60000, 
+                img: "https://images.unsplash.com/photo-1623345805780-8f01b714d286?auto=format&fit=crop&q=80&w=800",
+                desc: "The Garden City. A short hop for business professionals in the oil and gas sector.",
+                schedule: ["09:00 AM", "05:00 PM"],
+                aircraft: "Bombardier CRJ-900",
+                weather: "26°C Rain"
+            },
+            { 
+                id: 6, 
+                city: "New York", 
+                code: "JFK", 
+                country: "USA", 
+                region: "International",
+                price: 1850000, 
+                img: "https://images.unsplash.com/photo-1496442226666-8d4a0e62e6e9?auto=format&fit=crop&q=80&w=800",
+                desc: "The Big Apple. Connecting Abia to the Americas through our Delta Air Lines partnership.",
+                schedule: ["10:00 PM (Tue, Thu)"],
+                aircraft: "Airbus A330",
+                weather: "18°C Windy"
+            }
+        ];
+
+        // --- 3D Background (Subtle Particles) ---
+        const ParticleBackground = () => {
+            const mountRef = useRef(null);
+            useEffect(() => {
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                mountRef.current.appendChild(renderer.domElement);
+
+                // Create particles
+                const geometry = new THREE.BufferGeometry();
+                const count = 1000;
+                const positions = new Float32Array(count * 3);
+                for(let i=0; i<count*3; i++) {
+                    positions[i] = (Math.random() - 0.5) * 20;
+                }
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const material = new THREE.PointsMaterial({ color: 0x22c55e, size: 0.03, transparent: true, opacity: 0.4 });
+                const particles = new THREE.Points(geometry, material);
+                scene.add(particles);
+
+                camera.position.z = 5;
+
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    particles.rotation.y += 0.001;
+                    particles.rotation.x += 0.0005;
+                    renderer.render(scene, camera);
+                };
+                animate();
+
+                const handleResize = () => {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                };
+                window.addEventListener('resize', handleResize);
+                return () => {
+                    window.removeEventListener('resize', handleResize);
+                    if(mountRef.current) mountRef.current.removeChild(renderer.domElement);
+                };
+            }, []);
+            return <div ref={mountRef} className="fixed inset-0 z-[-1]" />;
+        };
+
+        // --- Components ---
+
+        const Navbar = () => (
+            <nav className="fixed top-0 w-full z-50 glass border-b border-white/5">
+                <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded bg-green-500 flex items-center justify-center text-slate-900">
+                            <i className="ph-bold ph-airplane-tilt"></i>
+                        </div>
+                        <h1 className="text-xl font-bold text-white tracking-wide">ABIA<span className="text-green-500">FLIGHT</span></h1>
+                    </div>
+                    <div className="hidden md:flex gap-6 text-sm text-slate-400">
+                        <a href="index.html" className="hover:text-white transition">Home</a>
+                        <a href="index2.html" className="text-white font-semibold">Destinations</a>
+                        <a href="index3.html" className="hover:text-white transition">Flight Status</a>
+                        <a href="#" className="hover:text-white transition">Help</a>
+                    </div>
+                    <button className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-full text-xs font-bold transition border border-white/10">
+                        My Booking
+                    </button>
+                </div>
+            </nav>
+        );
+
+        // --- Detail Modal Component ---
+        const DetailModal = ({ destination, onClose }) => {
+            if (!destination) return null;
+
+            return (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={onClose}></div>
+                    
+                    <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-700 rounded-3xl overflow-hidden shadow-2xl flex flex-col md:flex-row animate-[slideUp_0.4s_ease-out]">
+                        
+                        {/* Close Button */}
+                        <button onClick={onClose} className="absolute top-4 right-4 z-10 p-2 bg-black/50 rounded-full text-white hover:bg-red-500 transition">
+                            <i className="ph-bold ph-x"></i>
+                        </button>
+
+                        {/* Image Side */}
+                        <div className="w-full md:w-2/5 h-64 md:h-auto relative">
+                            <img src={destination.img} className="w-full h-full object-cover" alt={destination.city} />
+                            <div className="absolute bottom-0 left-0 p-6 bg-gradient-to-t from-black/90 to-transparent w-full">
+                                <h2 className="text-4xl font-bold text-white">{destination.city}</h2>
+                                <p className="text-green-400 font-bold text-lg">{destination.code}</p>
+                            </div>
+                        </div>
+
+                        {/* Info Side */}
+                        <div className="flex-1 p-8 text-slate-300 overflow-y-auto max-h-[70vh] md:max-h-auto">
+                            <div className="flex justify-between items-start mb-6">
+                                <div>
+                                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Destination</span>
+                                    <h3 className="text-xl text-white font-semibold">{destination.country}</h3>
+                                </div>
+                                <div className="text-right">
+                                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Economy From</span>
+                                    <h3 className="text-2xl text-green-400 font-bold">₦{destination.price.toLocaleString()}</h3>
+                                </div>
+                            </div>
+
+                            <p className="mb-8 leading-relaxed text-sm">{destination.desc}</p>
+
+                            <div className="grid grid-cols-2 gap-4 mb-8">
+                                <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700">
+                                    <div className="text-slate-500 text-xs mb-1">Current Weather</div>
+                                    <div className="flex items-center gap-2 text-white font-bold">
+                                        <i className="ph-fill ph-cloud-sun text-yellow-500"></i> {destination.weather}
+                                    </div>
+                                </div>
+                                <div className="bg-slate-800/50 p-4 rounded-xl border border-slate-700">
+                                    <div className="text-slate-500 text-xs mb-1">Aircraft</div>
+                                    <div className="flex items-center gap-2 text-white font-bold">
+                                        <i className="ph-fill ph-airplane text-blue-500"></i> {destination.aircraft}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <h4 className="text-white font-bold mb-3 border-b border-slate-700 pb-2">Upcoming Schedule (Departing Abia)</h4>
+                            <div className="space-y-2 mb-8">
+                                {destination.schedule.map((time, idx) => (
+                                    <div key={idx} className="flex justify-between items-center py-2 px-3 hover:bg-white/5 rounded transition cursor-pointer">
+                                        <span className="text-white font-mono">{time}</span>
+                                        <span className="text-xs text-green-400 border border-green-500/30 px-2 py-1 rounded bg-green-500/10">Available</span>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <button className="w-full py-4 bg-green-600 hover:bg-green-500 text-white font-bold rounded-xl shadow-lg shadow-green-600/20 transition flex items-center justify-center gap-2">
+                                Proceed to Booking <i className="ph-bold ph-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Main Destinations Page ---
+        const DestinationsApp = () => {
+            const [filter, setFilter] = useState('All');
+            const [selectedDest, setSelectedDest] = useState(null);
+            const [searchTerm, setSearchTerm] = useState("");
+
+            // Filter Logic
+            const filtered = FLIGHT_DATA.filter(dest => {
+                const matchesRegion = filter === 'All' || dest.region === filter;
+                const matchesSearch = dest.city.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                      dest.country.toLowerCase().includes(searchTerm.toLowerCase());
+                return matchesRegion && matchesSearch;
+            });
+
+            return (
+                <div className="min-h-screen text-slate-200">
+                    <ParticleBackground />
+                    <Navbar />
+
+                    {/* Header Section */}
+                    <header className="pt-32 pb-12 px-6 text-center max-w-4xl mx-auto">
+                        <span className="inline-block py-1 px-3 rounded-full bg-green-900/30 border border-green-500/30 text-green-400 text-xs font-bold uppercase tracking-widest mb-4">
+                            Route Network
+                        </span>
+                        <h1 className="text-5xl md:text-6xl font-black text-white mb-6">
+                            Where will <span className="text-green-500">Abia</span> take you?
+                        </h1>
+                        <p className="text-lg text-slate-400 mb-8">
+                            Explore our direct flights and partner connections. From the heart of the East to the capitals of the world.
+                        </p>
+
+                        {/* Search & Filter Bar */}
+                        <div className="glass p-2 rounded-2xl flex flex-col md:flex-row gap-2 max-w-2xl mx-auto">
+                            <div className="relative flex-1">
+                                <i className="ph-bold ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"></i>
+                                <input 
+                                    type="text" 
+                                    placeholder="Find a city or country..." 
+                                    className="w-full bg-slate-900/50 text-white pl-10 pr-4 py-3 rounded-xl outline-none border border-transparent focus:border-green-500/50 transition placeholder-slate-600"
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex bg-slate-900/50 p-1 rounded-xl">
+                                {['All', 'Domestic', 'International'].map(f => (
+                                    <button 
+                                        key={f}
+                                        onClick={() => setFilter(f)}
+                                        className={`px-4 py-2 rounded-lg text-sm font-bold transition ${filter === f ? 'bg-slate-700 text-white shadow' : 'text-slate-500 hover:text-white'}`}
+                                    >
+                                        {f}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Grid Section */}
+                    <main className="max-w-7xl mx-auto px-6 pb-20">
+                        <div className="flex items-center justify-between mb-6">
+                            <h2 className="text-xl font-bold text-white">Available Flights</h2>
+                            <span className="text-sm text-slate-500">{filtered.length} destinations found</span>
+                        </div>
+
+                        {filtered.length === 0 ? (
+                            <div className="text-center py-20 bg-slate-800/20 rounded-2xl border border-dashed border-slate-700">
+                                <i className="ph-duotone ph-airplane-tilt text-6xl text-slate-600 mb-4"></i>
+                                <p className="text-slate-400">No destinations match your search.</p>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {filtered.map((dest, i) => (
+                                    <div 
+                                        key={dest.id} 
+                                        onClick={() => setSelectedDest(dest)}
+                                        className="glass-card rounded-2xl overflow-hidden cursor-pointer group slide-up"
+                                        style={{animationDelay: `${i * 0.1}s`}}
+                                    >
+                                        <div className="h-56 relative overflow-hidden">
+                                            <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-transparent z-10"></div>
+                                            <img 
+                                                src={dest.img} 
+                                                alt={dest.city} 
+                                                className="w-full h-full object-cover transform group-hover:scale-110 transition duration-700" 
+                                            />
+                                            <div className="absolute top-3 left-3 z-20">
+                                                <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider ${dest.region === 'Domestic' ? 'bg-green-500 text-slate-900' : 'bg-blue-500 text-white'}`}>
+                                                    {dest.region}
+                                                </span>
+                                            </div>
+                                            <div className="absolute bottom-4 left-4 z-20">
+                                                <h3 className="text-2xl font-bold text-white leading-none">{dest.city}</h3>
+                                                <p className="text-sm text-slate-300">{dest.country}</p>
+                                            </div>
+                                        </div>
+                                        <div className="p-5">
+                                            <div className="flex justify-between items-center mb-4">
+                                                <div className="flex items-center gap-2 text-slate-400 text-xs">
+                                                    <i className="ph-fill ph-airplane-takeoff text-green-500"></i>
+                                                    Direct from Abia
+                                                </div>
+                                                <div className="text-right">
+                                                    <span className="block text-[10px] text-slate-500 uppercase">From</span>
+                                                    <span className="text-lg font-bold text-green-400">₦{dest.price.toLocaleString()}</span>
+                                                </div>
+                                            </div>
+                                            <button className="w-full py-2 rounded-lg border border-slate-600 text-slate-300 text-sm hover:bg-white hover:text-slate-900 transition font-medium group-hover:border-white">
+                                                View Details
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </main>
+
+                    {/* Footer */}
+                    <footer className="border-t border-white/5 bg-slate-950 py-12 px-6">
+                        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+                            <div className="text-slate-500 text-sm">
+                                &copy; 2025 Abia International Airport.
+                            </div>
+                            <div className="flex gap-6 text-slate-400">
+                                <a href="#" className="hover:text-green-500 transition"><i className="ph-fill ph-facebook-logo text-xl"></i></a>
+                                <a href="#" className="hover:text-green-500 transition"><i className="ph-fill ph-twitter-logo text-xl"></i></a>
+                                <a href="#" className="hover:text-green-500 transition"><i className="ph-fill ph-instagram-logo text-xl"></i></a>
+                            </div>
+                        </div>
+                    </footer>
+
+                    {/* Modal Overlay */}
+                    <DetailModal destination={selectedDest} onClose={() => setSelectedDest(null)} />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<DestinationsApp />);
+    </script>
+</body>
+</html>
